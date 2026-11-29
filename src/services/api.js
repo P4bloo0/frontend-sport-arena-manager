@@ -1,5 +1,15 @@
 const URL = (import.meta.env?.VITE_API_URL || "http://localhost:8080")
+  .trim()
   .replace(/\/+$/, "");
+
+const MENSAJES = {
+  400: "Revisa los datos del formulario.",
+  401: "Tu sesión venció. Vuelve a iniciar sesión.",
+  403: "Tu rol no tiene permiso para esta acción.",
+  404: "No encontramos el recurso solicitado.",
+  409: "La operación no se puede realizar con el estado actual.",
+  500: "El servidor tuvo un problema. Intenta nuevamente en unos minutos.",
+};
 
 export async function solicitar(ruta, {
   metodo = "GET", datos, token, signal, mensaje401,
@@ -24,10 +34,16 @@ export async function solicitar(ruta, {
   const contenido = await respuesta.json().catch(() => null);
   if (respuesta.ok) return contenido;
 
+  if (respuesta.status === 401 && token) {
+    // El token identifica la peticion: un 401 atrasado no debe cerrar otra sesion.
+    window.dispatchEvent(new CustomEvent("arena:sesion-invalida", { detail: { token } }));
+  }
+
   const mensaje =
     (respuesta.status === 401 && mensaje401) ||
     contenido?.mensaje ||
-    (respuesta.status === 403 && "Tu rol no tiene permiso para esta acción.") ||
+    MENSAJES[respuesta.status] ||
+    (respuesta.status >= 500 && MENSAJES[500]) ||
     `La solicitud falló (${respuesta.status}).`;
   const error = new Error(mensaje);
   error.estado = respuesta.status;

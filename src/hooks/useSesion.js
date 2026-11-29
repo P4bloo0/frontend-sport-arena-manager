@@ -83,8 +83,20 @@ export function useSesion() {
     function cambioDeAlmacenamiento(evento) {
       if (evento.key === CLAVE || evento.key === null) sincronizar();
     }
+    function sesionRechazada(evento) {
+      if (!activa.current || evento.detail?.token !== activa.current.token) return;
+      const guardado = leerTokenGuardado();
+      if (persistida.current && guardado !== undefined && guardado !== activa.current.token) {
+        sincronizar();
+        return;
+      }
+      guardarToken(null);
+      persistida.current = false;
+      aplicar(null, AVISO_VENCIMIENTO);
+    }
 
     window.addEventListener("storage", cambioDeAlmacenamiento);
+    window.addEventListener("arena:sesion-invalida", sesionRechazada);
 
     const guardado = leerTokenGuardado();
     if (guardado && !leerToken(guardado) && !activa.current) {
@@ -94,7 +106,10 @@ export function useSesion() {
       sincronizar();
     }
 
-    return () => window.removeEventListener("storage", cambioDeAlmacenamiento);
+    return () => {
+      window.removeEventListener("storage", cambioDeAlmacenamiento);
+      window.removeEventListener("arena:sesion-invalida", sesionRechazada);
+    };
   }, [aplicar, sincronizar]);
 
   useEffect(() => {
@@ -149,10 +164,19 @@ export function useSesion() {
     const margen = Math.min(60000, restante / 2);
     intento = setTimeout(renovar, restante - margen);
 
+    function comprobarAlVolver() {
+      sincronizar();
+      if (Date.now() >= sesion.vence) terminar();
+    }
+    window.addEventListener("focus", comprobarAlVolver);
+    document.addEventListener("visibilitychange", comprobarAlVolver);
+
     return () => {
       control.abort();
       clearTimeout(intento);
       clearTimeout(vencimiento);
+      window.removeEventListener("focus", comprobarAlVolver);
+      document.removeEventListener("visibilitychange", comprobarAlVolver);
     };
   }, [sesion, aplicar, sincronizar]);
 

@@ -2,6 +2,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { useSesion } from "../src/hooks/useSesion.js";
 import { authApi } from "../src/services/authApi.js";
+import { solicitar } from "../src/services/api.js";
 
 const clave = "arena_sesion";
 
@@ -81,6 +82,37 @@ describe("sesión de Arena", () => {
 
     expect(estado.sesion).toBeNull();
     expect(contenedor.textContent).toContain("se cerró en otra pestaña");
+  });
+
+  it("limpia almacenamiento y estado al recibir un 401 de la API", async () => {
+    const jwt = token("jugador1");
+    localStorage.setItem(clave, jwt);
+    await montar();
+    spyOn(globalThis, "fetch").and.resolveTo({ ok: false, status: 401, json: async () => null });
+    await act(async () => { await solicitar("usuarios/me", { token: jwt }).catch(() => {}); });
+    expect(estado.sesion).toBeNull();
+    expect(localStorage.getItem(clave)).toBeNull();
+    expect(estado.avisoSesion).toContain("Tu sesión venció");
+  });
+
+  it("ignora un 401 atrasado de una sesion anterior", async () => {
+    const actual = token("actual");
+    localStorage.setItem(clave, actual);
+    await montar();
+    await act(async () => window.dispatchEvent(new CustomEvent("arena:sesion-invalida", { detail: { token: token("anterior") } })));
+    expect(estado.sesion?.token).toBe(actual);
+    expect(localStorage.getItem(clave)).toBe(actual);
+  });
+
+  it("al volver a la pestaña detecta la expiracion aunque no corran los timers", async () => {
+    capturarTemporizadoresDeSesion();
+    const ahora = Date.now();
+    localStorage.setItem(clave, token("jugador1", 120));
+    await montar();
+    spyOn(Date, "now").and.returnValue(ahora + 121000);
+    await act(async () => window.dispatchEvent(new Event("focus")));
+    expect(estado.sesion).toBeNull();
+    expect(localStorage.getItem(clave)).toBeNull();
   });
 
   it("reemplaza el token guardado al renovar la sesión", async () => {
