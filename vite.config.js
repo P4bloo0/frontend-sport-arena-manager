@@ -1,7 +1,6 @@
 // esto permite abrir el proyecto con npm run dev
 import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
-import { accesoDemo } from "./tools/accesoDemo.js";
 export default defineConfig(({ command, mode }) => {
   if (command === "build") {
     const api = loadEnv(mode, process.cwd(), "VITE_").VITE_API_URL;
@@ -16,8 +15,8 @@ export default defineConfig(({ command, mode }) => {
     }
   }
   return {
-  plugins: [react(), accesoDemo()],
-  server: { host: "localhost" },
-  preview: { host: "localhost" },
+    plugins: [react()],
+    server: { host: "localhost" },
+    preview: { host: "localhost" },
   };
 });

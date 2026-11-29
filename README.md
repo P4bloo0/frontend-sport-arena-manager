@@ -39,7 +39,7 @@ El registro público crea cuentas de jugador. Para preparar cuentas privilegiada
 
 Consulta [Vercel conectado a Render](docs/DESPLIEGUE_VERCEL.md). Configura `VITE_API_URL` antes de compilar o desplegar: el build ahora detecta una URL ausente y, en Vercel, rechaza localhost. El backend preparado usa PostgreSQL. El cliente cierra la sesion al recibir un `401` protegido y conserva la sesion cuando recibe `403` por falta de permisos.
 
-**Accesos rápidos** en la esquina inferior derecha permite entrar como Admin, Leo, Camila o Felipe. Si ejecutas `npm run dev` en `localhost`, Vite inicia sesión con el backend local usando las claves que prepara `node tools/preparar-perfiles-demo.mjs` desde el repositorio del backend. Las claves se leen desde el archivo local y el navegador recibe el JWT. En la versión compilada, el recuadro abre el formulario con el apodo seleccionado y solicita la contraseña.
+El acceso se realiza desde **Iniciar sesión**, usando el apodo y la contraseña de una cuenta real del backend. El administrador puede entrar tanto a Administración como a Organización. Las credenciales se mantienen fuera del repositorio.
 
 ## Pruebas
 

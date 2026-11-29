@@ -10,7 +10,6 @@ import RutaProtegida from "../src/components/RutaProtegida.jsx";
 import TarjetaTorneo from "../src/components/TarjetaTorneo.jsx";
 import { TablaRanking, LlaveTorneo } from "../src/components/Tablas.jsx";
 import FormularioInscripcion from "../src/components/FormularioInscripcion.jsx";
-import PerfilesPredefinidos from "../src/components/PerfilesPredefinidos.jsx";
 import Equipo from "../src/pages/Equipo.jsx";
 import Perfil from "../src/pages/Perfil.jsx";
 import { arenaService } from "../src/services/arenaService.js";
@@ -993,47 +992,6 @@ describe("pantallas de la evaluación", () => {
     await montar(<App />, "/inventada");
     expect(contenedor.textContent).toContain("Página no encontrada");
   });
-  it("completa el apodo en el formulario cuando el acceso directo está desactivado", async () => {
-    const ingresar = spyOn(authApi, "ingresar");
-    await montar(
-      <>
-        <PerfilesPredefinidos accesoDirecto={false} />
-        <Routes>
-          <Route path="/index.html" element={<h1>Inicio</h1>} />
-          <Route path="/acceso.html" element={<Acceso />} />
-        </Routes>
-      </>,
-    );
-
-    await pulsar(".perfiles-predefinidos summary");
-    const perfiles = contenedor.querySelectorAll(".perfiles-predefinidos a");
-    expect(Array.from(perfiles, (perfil) => perfil.querySelector("strong").textContent))
-      .toEqual(["Admin", "Leo", "Camila", "Felipe"]);
-    await act(async () => perfiles[2].click());
-
-    expect(contenedor.querySelector("h1").textContent).toBe("Iniciar sesión");
-    expect(contenedor.querySelector("#acceso-nickname").value).toBe("camila");
-    expect(document.activeElement.id).toBe("acceso-password");
-    expect(ingresar).not.toHaveBeenCalled();
-  });
-
-  it("usa el JWT del acceso directo y abre el panel del perfil elegido", async () => {
-    const iniciarSesion = jasmine.createSpy("iniciarSesion");
-    const demo = spyOn(authApi, "ingresarDemo").and.resolveTo({ token: "jwt-de-prueba" });
-    await montar(
-      <>
-        <PerfilesPredefinidos accesoDirecto iniciarSesion={iniciarSesion} />
-        <Routes><Route path="/administracion.html" element={<h1>Panel de prueba</h1>} /></Routes>
-      </>,
-    );
-
-    await pulsar(".perfiles-predefinidos summary");
-    await pulsar(".perfiles-predefinidos button");
-    expect(demo).toHaveBeenCalledOnceWith("admin");
-    expect(iniciarSesion).toHaveBeenCalledOnceWith("jwt-de-prueba");
-    expect(contenedor.querySelector("h1").textContent).toBe("Panel de prueba");
-  });
-
   it("permite al administrador desactivar un equipo ajeno", async () => {
     const datos = { exp: Math.floor(Date.now() / 1000) + 120, sub: "admin",
       userId: 7, roles: ["ADMINISTRADOR"] };
