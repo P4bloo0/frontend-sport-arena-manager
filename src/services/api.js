@@ -1,4 +1,4 @@
-const URL = (import.meta.env?.VITE_API_URL || "http://localhost:8080")
+export const ORIGEN_API = (import.meta.env?.VITE_API_URL || "http://localhost:8080")
   .trim()
   .replace(/\/+$/, "");
 
@@ -20,7 +20,7 @@ export async function solicitar(ruta, {
 
   let respuesta;
   try {
-    respuesta = await fetch(`${URL}/api/v1/${ruta}`, {
+    respuesta = await fetch(`${ORIGEN_API}/api/v1/${ruta}`, {
       method: metodo,
       headers,
       body: datos === undefined ? undefined : JSON.stringify(datos),

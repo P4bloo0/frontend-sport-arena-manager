@@ -6,3 +6,4 @@ import "./pantallas.spec.jsx";
 import "./modalidad.spec.jsx";
 import "./sesion.spec.jsx";
 import "./api.spec.js";
+import "./disponibilidad.spec.js";

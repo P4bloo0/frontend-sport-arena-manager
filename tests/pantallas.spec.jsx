@@ -6,6 +6,7 @@ import App from "../src/App.jsx";
 import Acceso from "../src/pages/Acceso.jsx";
 import Inscripcion from "../src/pages/Inscripcion.jsx";
 import { authApi } from "../src/services/authApi.js";
+import { disponibilidadApi } from "../src/services/disponibilidadApi.js";
 import RutaProtegida from "../src/components/RutaProtegida.jsx";
 import TarjetaTorneo from "../src/components/TarjetaTorneo.jsx";
 import { TablaRanking, LlaveTorneo } from "../src/components/Tablas.jsx";
@@ -21,6 +22,7 @@ const perfil = perfiles.find((p) => p.id === "jugador-elegible");
 describe("pantallas de la evaluación", () => {
   let contenedor, raiz, db;
   beforeEach(() => {
+    spyOn(disponibilidadApi, "preparar").and.resolveTo();
     db = prepararDatos();
     db.torneos = db.torneos.map((torneo) => ({ ...torneo, cupoActual: 2 }));
     spyOn(torneosApi, "cargarCatalogo").and.callFake(async () => db);
@@ -595,6 +597,57 @@ describe("pantallas de la evaluación", () => {
     expect(contenedor.querySelector("h1")?.textContent).toBe("Iniciar sesión");
     expect(contenedor.querySelector("#acceso-nickname")).not.toBeNull();
     expect(document.title).toBe("eSports Arena Manager | Acceso");
+  });
+
+  it("espera a los servicios antes de enviar las credenciales y muestra el progreso", async () => {
+    let responder;
+    disponibilidadApi.preparar.and.returnValue(new Promise((resolve) => { responder = resolve; }));
+    const ingresar = spyOn(authApi, "ingresar").and.resolveTo({ token: "sesion-prueba" });
+    const iniciar = jasmine.createSpy("iniciar sesión");
+    await montar(<Acceso iniciarSesion={iniciar} />, "/acceso.html");
+    await escribir("#acceso-nickname", "administrador");
+    await escribir("#acceso-password", "clave-de-prueba");
+    await pulsar('form button[type="submit"]');
+
+    expect(contenedor.querySelector('[role="status"]').textContent).toContain("Preparando el acceso");
+    expect(contenedor.querySelector('button[type="submit"]').disabled).toBeTrue();
+    expect(ingresar).not.toHaveBeenCalled();
+    expect(disponibilidadApi.preparar.calls.count()).toBe(1);
+
+    await act(async () => responder());
+    expect(ingresar).toHaveBeenCalledWith({ nickname: "administrador", password: "clave-de-prueba" }, jasmine.any(AbortSignal));
+    expect(iniciar).toHaveBeenCalledWith("sesion-prueba");
+    expect(contenedor.querySelector('button[type="submit"]').disabled).toBeFalse();
+  });
+
+  it("conserva el formulario para reintentar si los servicios no arrancan", async () => {
+    disponibilidadApi.preparar.and.rejectWith(new Error("No se pudo preparar el acceso."));
+    const ingresar = spyOn(authApi, "ingresar");
+    await montar(<Acceso />, "/acceso.html");
+    await escribir("#acceso-nickname", "administrador");
+    await escribir("#acceso-password", "clave-de-prueba");
+    await pulsar('form button[type="submit"]');
+    expect(contenedor.querySelector('[role="alert"]').textContent).toContain("No se pudo preparar");
+    expect(contenedor.querySelector('button[type="submit"]').disabled).toBeFalse();
+    expect(contenedor.querySelector("#acceso-nickname").value).toBe("administrador");
+    expect(ingresar).not.toHaveBeenCalled();
+  });
+
+  it("no envía las credenciales si se abandona la página durante la preparación", async () => {
+    let responder;
+    disponibilidadApi.preparar.and.returnValue(new Promise((resolve) => { responder = resolve; }));
+    const ingresar = spyOn(authApi, "ingresar");
+    const iniciar = jasmine.createSpy("iniciar sesión");
+    await montar(<Acceso iniciarSesion={iniciar} />, "/acceso.html");
+    await escribir("#acceso-nickname", "administrador");
+    await escribir("#acceso-password", "clave-de-prueba");
+    await pulsar('form button[type="submit"]');
+    const signal = disponibilidadApi.preparar.calls.mostRecent().args[0];
+    await montar(<p>Otra página</p>, "/acceso.html");
+    await act(async () => responder());
+    expect(signal.aborted).toBeTrue();
+    expect(ingresar).not.toHaveBeenCalled();
+    expect(iniciar).not.toHaveBeenCalled();
   });
 
   it("muestra y oculta la contraseña sin borrarla ni enviar el formulario", async () => {

@@ -20,6 +20,14 @@ npm test
 
 `vercel.json` ya reescribe las rutas hacia `index.html`, por lo que recargar una ruta de React Router conserva el acceso al frontend.
 
+## Primer acceso con Render Free
+
+Al abrir Acceso, el frontend consulta en paralelo las rutas públicas `/api-docs/auth` y `/api-docs/usuarios` del Gateway. Así autenticación y usuarios pueden arrancar juntos antes del login o del registro. Mientras espera, muestra «Preparando el acceso». No se envían credenciales hasta que ambas rutas devuelven OpenAPI válido y no se reintentan automáticamente operaciones de registro o login.
+
+Las consultas solo se realizan al abrir Acceso o al intentar entrar. No hay un temporizador permanente para mantener los servicios despiertos. Se cancelan al abandonar la página, cada solicitud tiene un límite de 15 segundos y la preparación completa termina a los seis minutos con un aviso para reintentar. Una página HTML de arranque con estado 200 no se considera una API lista.
+
+Render Free vuelve a suspender los servicios tras 15 minutos sin tráfico. Esta preparación reduce el arranque en cadena; no elimina la espera del alojamiento gratuito. Para eliminar esa suspensión hay que cambiar el tipo de instancia de los servicios necesarios; subir solamente el plan del workspace no cambia las instancias Free. [Limitaciones de Render Free](https://render.com/docs/free).
+
 ## Manejo de sesion
 
 `useSesion` persiste el JWT, programa renovacion antes de expirar y sincroniza el cierre entre pestanas. `api.js` emite `arena:sesion-invalida` cuando una peticion con token recibe `401`. El hook borra la sesion solamente si ese token sigue siendo el actual. Un `403` informa falta de permisos y mantiene la sesion. Tambien se comprueba la expiracion al recuperar el foco o cambiar visibilidad.

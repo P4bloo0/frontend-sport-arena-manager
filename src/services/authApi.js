@@ -4,9 +4,9 @@ function enviar(ruta, opciones) {
   return solicitar(`auth/${ruta}`, { metodo: "POST", ...opciones });
 }
 
-async function registrar(datos) {
+async function registrar(datos, signal) {
   try {
-    return await enviar("register", { datos });
+    return await enviar("register", { datos, signal });
   } catch (error) {
     if (!error.campos?.email && /^(?:el )?(?:email|correo)\b.*\bya est[aá] registrad[oa]\b/i.test(error.message)) {
       error.campos = {
@@ -20,8 +20,8 @@ async function registrar(datos) {
 
 export const authApi = {
   registrar,
-  ingresar: (datos) => enviar("login", {
-    datos,
+  ingresar: (datos, signal) => enviar("login", {
+    datos, signal,
     mensaje401: "El apodo o la contraseña no son correctos.",
   }),
   renovar: (token, signal) => enviar("renovar", {
